@@ -309,13 +309,20 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- auto-rejoin
 
-    private void OnClientExited(Account a)
+    private void OnClientExited(Account a, bool closedByUser = false)
     {
         a.RunningPid = null;
         a.StartedAt = null;
         a.Cpu = 0;
         a.MemoryMb = 0;
-        if (a.UserClosed || !a.AutoRejoin || a.LastTarget == null) return;
+        if (closedByUser && !a.UserClosed)
+        {
+            a.UserClosed = true;
+            a.RejoinAfter = null;
+            if (a.AutoRejoin && _data.Settings.AutoRejoinEnabled) SetStatus($"You closed {a.Title}'s window, so it won't be reopened.");
+            return;
+        }
+        if (a.UserClosed || !a.AutoRejoin || !_data.Settings.AutoRejoinEnabled || a.LastTarget == null) return;
         a.RejoinAfter = DateTime.Now.AddSeconds(_data.Settings.RejoinDelaySeconds);
         if (_data.Settings.NotifyOnDisconnect) Notify("Account dropped", $"{a.Title}'s Roblox window closed. Rejoining shortly.", DiscordNotifier.Red);
         SetStatus($"{a.Title}'s window closed. Rejoining in {_data.Settings.RejoinDelaySeconds}s...");
@@ -330,7 +337,7 @@ public partial class MainWindow
     /// </summary>
     private async Task AutoRejoinTickAsync()
     {
-        if (_rejoinBusy || _launchCts != null) return;
+        if (_rejoinBusy || _launchCts != null || !_data.Settings.AutoRejoinEnabled) return;
         _rejoinBusy = true;
         try
         {
@@ -358,7 +365,7 @@ public partial class MainWindow
             foreach (var a in _accounts.Where(a => a.RejoinAfter is DateTime t && t <= DateTime.Now).ToList())
             {
                 a.RejoinAfter = null;
-                if (a.IsRunning || a.UserClosed || !a.AutoRejoin || a.LastTarget is not GameTarget last) continue;
+                if (a.IsRunning || a.UserClosed || !a.AutoRejoin || !_data.Settings.AutoRejoinEnabled || a.LastTarget is not GameTarget last) continue;
                 if (a.RejoinAttempts >= _data.Settings.MaxRejoinAttempts)
                 {
                     SetStatus($"Gave up rejoining {a.Title} after {a.RejoinAttempts} tries.");
@@ -396,6 +403,14 @@ public partial class MainWindow
         if (!TryReadTarget(required: true, out var target)) { GoTo(NavLaunch); return; }
         if (!EnsureMultiInstance(1) || !HasRoomForAnother()) return;
         await RunBusyAsync(ct => LaunchSeparatelyAsync(new List<Account> { a }, target!, ct));
+    }
+
+    /// <summary>The Rejoin tick box on a Monitor row.</summary>
+    private void OnRowRejoinClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not Account a || _unlinked.ContainsValue(a)) return;
+        if (!a.AutoRejoin) a.RejoinAfter = null;
+        Save();
     }
 
     private void OnQuickClose(object sender, RoutedEventArgs e)

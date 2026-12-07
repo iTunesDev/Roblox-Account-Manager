@@ -37,6 +37,8 @@ public partial class MainWindow : FluentWindow
     private bool _reallyExit;
     private CancellationTokenSource? _launchCts;
     private HotkeyManager? _hotkeys;
+    private CloseWatcher? _closeWatcher;
+    private System.Windows.Forms.ToolStripMenuItem? _trayRejoinItem;
     private System.Windows.Forms.NotifyIcon? _tray;
 
     public MainWindow(string[] args)
@@ -57,6 +59,7 @@ public partial class MainWindow : FluentWindow
         _healthTimer.Tick += async (_, _) => await ValidateAsync(_accounts.ToList(), quiet: true);
 
         SourceInitialized += (_, _) => SetupHotkeys();
+        try { _closeWatcher = new CloseWatcher(); } catch { _closeWatcher = null; }
         Loaded += OnLoaded;
         Closing += OnClosing;
         LoadData();
@@ -92,6 +95,9 @@ public partial class MainWindow : FluentWindow
         RejoinDelayBox.Value = s.RejoinDelaySeconds;
         RejoinMaxBox.Value = s.MaxRejoinAttempts;
         RejoinDisconnectBox.IsChecked = s.RejoinOnDisconnect;
+        AutoRejoinBox.IsChecked = s.AutoRejoinEnabled;
+        AutoRejoinSettingsBox.IsChecked = s.AutoRejoinEnabled;
+        SkipManualCloseBox.IsChecked = s.SkipManualClose;
         WebhookBox.Password = s.DiscordWebhookUrl;
         NotifyDisconnectBox.IsChecked = s.NotifyOnDisconnect;
         NotifyRejoinBox.IsChecked = s.NotifyOnRejoin;
@@ -178,7 +184,8 @@ public partial class MainWindow : FluentWindow
 
         // 1. Accounts whose window closed.
         foreach (var a in _accounts)
-            if (a.RunningPid is int pid && !alive.Contains(pid)) OnClientExited(a);
+            if (a.RunningPid is int pid && !alive.Contains(pid))
+                OnClientExited(a, closedByUser: _data.Settings.SkipManualClose && _closeWatcher?.LooksClosedByUser(pid) == true);
 
         // 2. Windows that started late (first launch after a Roblox update can take a while): give each
         //    unclaimed window to the account that launched longest ago and is still waiting for one.
@@ -272,6 +279,9 @@ public partial class MainWindow : FluentWindow
             menu.Items.Add("Open", null, (_, _) => ShowFromTray());
             menu.Items.Add("Tile Roblox windows", null, (_, _) => Dispatcher.Invoke(() => OnTile(this, new RoutedEventArgs())));
             menu.Items.Add("Hide / show Roblox windows", null, (_, _) => Dispatcher.Invoke(() => OnToggleHide(this, new RoutedEventArgs())));
+            _trayRejoinItem = new System.Windows.Forms.ToolStripMenuItem("Auto-rejoin") { CheckOnClick = true, Checked = _data.Settings.AutoRejoinEnabled };
+            _trayRejoinItem.Click += (_, _) => Dispatcher.Invoke(() => SetAutoRejoin(_trayRejoinItem.Checked));
+            menu.Items.Add(_trayRejoinItem);
             menu.Items.Add("-");
             menu.Items.Add("Close all Roblox", null, (_, _) => Dispatcher.Invoke(() => OnCloseAll(this, new RoutedEventArgs())));
             menu.Items.Add("Exit", null, (_, _) => Dispatcher.Invoke(ExitApp));
@@ -322,6 +332,7 @@ public partial class MainWindow : FluentWindow
         WindowTools.ShowAll();
         _multi.Dispose();
         _hotkeys?.Dispose();
+        _closeWatcher?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         Application.Current.Shutdown();
     }
@@ -382,6 +393,36 @@ public partial class MainWindow : FluentWindow
         Process.Start(new ProcessStartInfo("explorer.exe", _store.Folder) { UseShellExecute = true });
     }
 
+    private void OnAutoRejoinToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not System.Windows.Controls.Primitives.ToggleButton t) return;
+        SetAutoRejoin(t.IsChecked == true);
+    }
+
+    /// <summary>Turns auto-rejoin on or off for every account, keeping the switches in the sidebar, Settings and tray in step.</summary>
+    private void SetAutoRejoin(bool on)
+    {
+        var wasLoading = _loading;
+        _loading = true; // so the switches we flip below don't call back in here
+        AutoRejoinBox.IsChecked = on;
+        AutoRejoinSettingsBox.IsChecked = on;
+        _loading = wasLoading;
+        if (_trayRejoinItem != null) _trayRejoinItem.Checked = on;
+        if (_data.Settings.AutoRejoinEnabled == on) return;
+        _data.Settings.AutoRejoinEnabled = on;
+        if (!on)
+        {
+            // Cancel anything already waiting to reopen.
+            foreach (var a in _accounts) a.RejoinAfter = null;
+        }
+        else
+        {
+            foreach (var a in _accounts) a.RejoinAttempts = 0;
+        }
+        Save();
+        SetStatus(on ? "Auto-rejoin is on for accounts that have it turned on." : "Auto-rejoin is off. Nothing will be reopened.");
+    }
+
     private void OnMultiChanged(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
@@ -418,6 +459,7 @@ public partial class MainWindow : FluentWindow
         s.RejoinDelaySeconds = Math.Max(5, Num(RejoinDelayBox, s.RejoinDelaySeconds));
         s.MaxRejoinAttempts = Math.Max(1, Num(RejoinMaxBox, s.MaxRejoinAttempts));
         s.RejoinOnDisconnect = RejoinDisconnectBox.IsChecked == true;
+        s.SkipManualClose = SkipManualCloseBox.IsChecked == true;
         s.DiscordWebhookUrl = WebhookBox.Password.Trim();
         s.NotifyOnDisconnect = NotifyDisconnectBox.IsChecked == true;
         s.NotifyOnRejoin = NotifyRejoinBox.IsChecked == true;

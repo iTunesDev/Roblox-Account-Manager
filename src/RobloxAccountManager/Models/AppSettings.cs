@@ -19,6 +19,10 @@ public class AppSettings
     public int TrimEveryMinutes { get; set; } = 2;
 
     // Auto-rejoin
+    /// <summary>Master switch. Off = nothing is ever reopened, whatever each account is set to.</summary>
+    public bool AutoRejoinEnabled { get; set; } = true;
+    /// <summary>Don't reopen a Roblox window the user closed themselves.</summary>
+    public bool SkipManualClose { get; set; } = true;
     public int RejoinDelaySeconds { get; set; } = 15;
     public int MaxRejoinAttempts { get; set; } = 5;
     /// <summary>Also rejoin when the window is still open but the account has dropped out of the game (disconnect screen).</summary>
