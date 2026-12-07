@@ -24,7 +24,7 @@ It launches the normal, unmodified Roblox player. There are no cheats, injection
 **AFK and performance**
 - Low-resource mode for each account: minimized window, below-normal priority, limited CPU cores, regular memory trimming.
 - A cap on how many Roblox windows can run at once.
-- **Auto-rejoin**: relaunches an account if its window closes or it drops out of the game.
+- **Auto-rejoin**: relaunches an account if its window crashes or it drops out of the game. A window you close yourself stays closed. Turn it on or off for everything from the switch at the bottom left (also in Settings and the tray menu), or per account.
 - Live CPU, RAM and uptime for each window.
 - Tile all windows in a grid, or hide and show them all at once.
 - Optional Discord webhook alerts for disconnects, rejoins and expired logins.

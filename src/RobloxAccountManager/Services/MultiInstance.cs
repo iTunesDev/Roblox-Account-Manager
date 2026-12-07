@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace RobloxAccountManager.Services;
 
 /// <summary>
@@ -20,9 +22,18 @@ public sealed class MultiInstance : IDisposable
         var ok = false;
         foreach (var name in Names)
         {
-            var m = new Mutex(true, name, out var createdNew);
-            if (createdNew) { _held.Add(m); ok = true; }
-            else m.Dispose();
+            try
+            {
+                var m = new Mutex(true, name, out var createdNew);
+                if (createdNew) { _held.Add(m); ok = true; }
+                else m.Dispose();
+            }
+            catch (Exception ex) when (ex is WaitHandleCannotBeOpenedException or UnauthorizedAccessException or IOException)
+            {
+                // A Roblox window that's already open made this name as a different kind of object
+                // (it uses an event). Before this was caught, reopening the app while Roblox was
+                // still running crashed it at startup.
+            }
         }
         return ok;
     }
