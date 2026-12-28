@@ -107,6 +107,8 @@ public partial class MainWindow : FluentWindow
         TitlesBox.IsChecked = s.WindowTitles;
         LightBox.IsChecked = s.LightTheme;
         AutoUpdateBox.IsChecked = s.CheckForUpdates;
+        DebugBox.IsChecked = s.DebugLog;
+        DebugLog.Enabled = s.DebugLog;
         VersionText.Text = $"Version {Updater.CurrentVersion}";
         if (s.LightTheme) ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.Mica, true);
 

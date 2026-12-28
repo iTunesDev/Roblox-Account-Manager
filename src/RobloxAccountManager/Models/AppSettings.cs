@@ -41,6 +41,8 @@ public class AppSettings
     public Guid? StartupPresetId { get; set; }
     public bool WindowTitles { get; set; } = true;
     public bool CheckForUpdates { get; set; } = true;
+    /// <summary>Write detailed troubleshooting info to debug.log (no cookies or passwords).</summary>
+    public bool DebugLog { get; set; }
     public string? SkippedVersion { get; set; }
 }
 

@@ -50,7 +50,9 @@ public partial class MainWindow
     private void UpdateAccountsSummary()
     {
         var running = _accounts.Count(a => a.IsRunning);
-        AccountsSummary.Text = _accounts.Count == 0 ? "No accounts yet" : $"{_accounts.Count} accounts · {running} running";
+        var robux = _accounts.Sum(a => a.Robux ?? 0);
+        AccountsSummary.Text = _accounts.Count == 0 ? "No accounts yet"
+            : $"{_accounts.Count} accounts · {running} running · R$ {robux:N0} total · {_accounts.Count(a => a.Premium)} Premium";
         EmptyHint.Visibility = _accounts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -210,6 +212,12 @@ public partial class MainWindow
     private void UpdateSelectionPanels()
     {
         var sel = Selected();
+        if (!ReferenceEquals(DetailsPanel.DataContext, sel.Count == 1 ? sel[0] : null))
+        {
+            // Don't carry a typed password or bio over to a different account.
+            NewPasswordBox.Password = "";
+            AboutBox.Text = "";
+        }
         DetailsPanel.DataContext = sel.Count == 1 ? sel[0] : null;
         DetailsPanel.Visibility = sel.Count == 1 ? Visibility.Visible : Visibility.Collapsed;
         MultiPanel.Visibility = sel.Count > 1 ? Visibility.Visible : Visibility.Collapsed;

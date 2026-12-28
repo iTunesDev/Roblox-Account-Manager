@@ -19,7 +19,7 @@ public class RobloxApi
     private static HttpClient CreateClient()
     {
         var handler = new HttpClientHandler { UseCookies = false, AutomaticDecompression = DecompressionMethods.All };
-        var c = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
+        var c = new HttpClient(new DebugLogHandler(handler)) { Timeout = TimeSpan.FromSeconds(20) };
         c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) RobloxAccountManager/1.0");
         return c;
     }
@@ -221,5 +221,63 @@ public class RobloxApi
         var doc = await res.Content.ReadFromJsonAsync<JsonElement>();
         var data = doc.GetProperty("data");
         return data.GetArrayLength() > 0 ? data[0].GetProperty("id").GetInt64() : null;
+    }
+
+    // ---------------------------------------------------------------- account settings
+
+    /// <summary>
+    /// Changes the account's password. Roblox signs out every session when the password changes and
+    /// sends back a new login cookie, which is returned here (null if none came back).
+    /// Throws with a readable message if Roblox refuses.
+    /// </summary>
+    public async Task<string?> ChangePasswordAsync(string cookie, string currentPassword, string newPassword)
+    {
+        using var res = await PostAsync("https://auth.roblox.com/v2/user/passwords/change", cookie,
+            new { currentPassword, newPassword });
+        if (!res.IsSuccessStatusCode)
+        {
+            if (res.Headers.Contains("rblx-challenge-id"))
+                throw new InvalidOperationException("Roblox wants an extra verification step. Change this one on roblox.com instead.");
+            throw new InvalidOperationException(await ErrorTextAsync(res, "Roblox refused the password change"));
+        }
+        return res.Headers.TryGetValues("Set-Cookie", out var cookies)
+            ? cookies.Select(c => System.Text.RegularExpressions.Regex.Match(c, @"\.ROBLOSECURITY=([^;]+)"))
+                     .Where(m => m.Success && m.Groups[1].Value.Length > 0)
+                     .Select(m => m.Groups[1].Value)
+                     .LastOrDefault()
+            : null;
+    }
+
+    /// <summary>Sets the "About" text on the account's profile. Returns the text Roblox saved (it may filter words).</summary>
+    public async Task<string> SetDescriptionAsync(string cookie, string description)
+    {
+        using var res = await PostAsync("https://users.roblox.com/v1/description", cookie, new { description });
+        if (!res.IsSuccessStatusCode)
+        {
+            if (res.Headers.Contains("rblx-challenge-id"))
+                throw new InvalidOperationException("Roblox wants an extra verification step. Change this one on roblox.com instead.");
+            throw new InvalidOperationException(await ErrorTextAsync(res, "Roblox refused the new About text"));
+        }
+        try
+        {
+            var doc = await res.Content.ReadFromJsonAsync<JsonElement>();
+            if (doc.TryGetProperty("description", out var d) && d.GetString() is string saved) return saved;
+        }
+        catch { }
+        return description;
+    }
+
+    /// <summary>Roblox errors look like {"errors":[{"code":..,"message":".."}]}.</summary>
+    private static async Task<string> ErrorTextAsync(HttpResponseMessage res, string fallback)
+    {
+        try
+        {
+            var doc = await res.Content.ReadFromJsonAsync<JsonElement>();
+            if (doc.TryGetProperty("errors", out var errs) && errs.GetArrayLength() > 0 &&
+                errs[0].TryGetProperty("message", out var m) && m.GetString() is string msg && msg.Length > 0)
+                return $"{fallback}: {msg}";
+        }
+        catch { }
+        return $"{fallback} ({(int)res.StatusCode}).";
     }
 }

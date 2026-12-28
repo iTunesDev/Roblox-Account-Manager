@@ -124,7 +124,8 @@
                             </Grid.RowDefinitions>
                             <DockPanel Grid.Row="0">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ui:Button Content="Check logins" Icon="{ui:SymbolIcon ArrowSync24}" Click="OnValidateAll" Margin="0,0,8,0" />
+                                    <ui:Button Content="Check logins" Icon="{ui:SymbolIcon ArrowSync24}" Click="OnValidateAll" Margin="0,0,8,0"
+                                               ToolTip="Checks every login and refreshes Robux balances and Premium" />
                                     <ui:Button Content="Create account" Icon="{ui:SymbolIcon PersonAdd24}" Click="OnCreateAccount" Margin="0,0,8,0"
                                                ToolTip="Make a new Roblox account with a generated username and password" />
                                     <ui:Button Content="Sign in" Icon="{ui:SymbolIcon Person24}" Appearance="Primary" Click="OnAddLogin" Margin="0,0,8,0"
@@ -285,6 +286,17 @@
                                                                ToolTip="Copy this account's .ROBLOSECURITY cookie. Anyone with it can use the account, so never share it." />
                                                 </WrapPanel>
 
+                                                <TextBlock Style="{StaticResource FieldLabel}" Text="Change password" />
+                                                <DockPanel>
+                                                    <ui:Button DockPanel.Dock="Right" Content="Change" Click="OnChangePassword" Tag="{Binding}" Margin="8,0,0,0" />
+                                                    <ui:PasswordBox x:Name="NewPasswordBox" PlaceholderText="New password (empty = random)" RevealButtonEnabled="True" />
+                                                </DockPanel>
+                                                <TextBlock Text="Needs the current password saved above. The new one is saved there too." Style="{StaticResource Caption}" Margin="0,2,0,0" />
+
+                                                <TextBlock Style="{StaticResource FieldLabel}" Text="About (profile bio)" />
+                                                <ui:TextBox x:Name="AboutBox" PlaceholderText="Text for this account's profile" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                                                <ui:Button Content="Set About" Click="OnSetAbout" Tag="{Binding}" Margin="0,6,0,0" />
+
                                                 <TextBlock Style="{StaticResource FieldLabel}" Text="Last login check" />
                                                 <TextBlock Text="{Binding LastValidated, StringFormat='{}{0:g}', TargetNullValue='Never'}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
 
@@ -313,6 +325,11 @@
                                             </WrapPanel>
                                             <ui:Button Content="Copy cookies" Icon="{ui:SymbolIcon Copy24}" Click="OnCopySelectedCookies" Margin="0,8,0,0"
                                                        HorizontalAlignment="Stretch" ToolTip="One cookie per line, the same format Import cookies reads" />
+                                            <ui:Button Content="New random passwords" Icon="{ui:SymbolIcon Key24}" Click="OnBulkRandomPasswords" Margin="0,8,0,0"
+                                                       HorizontalAlignment="Stretch" ToolTip="Needs each account's current password in the Vault. New ones are saved there." />
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Set About (profile bio)" />
+                                            <ui:TextBox x:Name="BulkAboutBox" PlaceholderText="Same text for every selected account" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                                            <ui:Button Content="Apply About" Click="OnBulkAbout" Margin="0,6,0,0" />
                                             <ui:Button Content="Remove selected" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Margin="0,14,0,0"
                                                        HorizontalAlignment="Stretch" Click="OnRemove" />
                                         </StackPanel>
@@ -712,6 +729,8 @@
                                     <StackPanel>
                                         <TextBlock x:Name="VersionText" Text="Version 1.0.0" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                         <ui:ToggleSwitch x:Name="AutoUpdateBox" Content="Check for updates when the app starts" Margin="0,10,0,0" Checked="OnSettingToggle" Unchecked="OnSettingToggle" />
+                                        <ui:ToggleSwitch x:Name="DebugBox" Content="Debug log (detailed troubleshooting log, no cookies or passwords)" Margin="0,10,0,0"
+                                                         Checked="OnDebugToggle" Unchecked="OnDebugToggle" />
                                         <ui:Button Content="Check now" Icon="{ui:SymbolIcon ArrowSync24}" Click="OnCheckUpdates" Margin="0,12,0,0" />
                                     </StackPanel>
                                 </ui:CardExpander>
