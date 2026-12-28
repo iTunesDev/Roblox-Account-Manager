@@ -16,9 +16,11 @@ public static class ClipboardHelper
         {
             try
             {
-                // copy: true keeps the text on the clipboard after this app closes, without the
-                // flush that SetText does (the flush is the part that most often hits a busy clipboard).
-                Clipboard.SetDataObject(text, true);
+                // copy: false skips the "flush" step (SetText always does it). The flush re-opens the
+                // clipboard a second time and is what fails when another program grabs it in between.
+                // Without it the text stays available while this app is open, which is all we need:
+                // copied secrets are wiped after a minute anyway.
+                Clipboard.SetDataObject(text, false);
                 return true;
             }
             catch (COMException) { }
