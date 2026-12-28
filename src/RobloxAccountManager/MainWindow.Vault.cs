@@ -88,7 +88,9 @@ public partial class MainWindow
         var w = new LoginWindow(prefillUser: login, prefillPass: a.Password) { Owner = this };
         if (w.ShowDialog() != true || w.Cookie == null) return;
 
-        var user = await _api.GetAuthenticatedUserAsync(w.Cookie);
+        RobloxUser? user;
+        try { user = await _api.GetAuthenticatedUserAsync(w.Cookie); }
+        catch (Exception ex) { SetStatus($"Couldn't sign {a.Title} back in: {ex.Message}"); return; }
         if (user == null) { SetStatus("That sign-in didn't work."); return; }
         if (user.Id != a.UserId)
         {
