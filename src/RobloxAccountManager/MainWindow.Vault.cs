@@ -40,18 +40,35 @@ public partial class MainWindow
         SetStatus($"Copied {a.Title}'s password. It clears from the clipboard in 30 seconds.");
     }
 
+    private void OnCopyCookie(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is Account a) CopyCookies(new[] { a });
+    }
+
+    /// <summary>Copies the cookies of the selected accounts, one per line (the format "Import cookies" reads).</summary>
+    private void OnCopySelectedCookies(object sender, RoutedEventArgs e) => CopyCookies(Selected());
+
+    private void CopyCookies(IList<Account> accounts)
+    {
+        var withCookie = accounts.Where(a => !string.IsNullOrWhiteSpace(a.Cookie)).ToList();
+        if (withCookie.Count == 0) { SetStatus(accounts.Count == 0 ? "Select an account first." : "No cookie saved for that account."); return; }
+        CopySecret(string.Join(Environment.NewLine, withCookie.Select(a => a.Cookie)), seconds: 60);
+        var who = withCookie.Count == 1 ? $"{withCookie[0].Title}'s cookie" : $"{withCookie.Count} cookies";
+        SetStatus($"Copied {who}. It clears from the clipboard in 60 seconds. Anyone with it can use the account, so never share it.");
+    }
+
     private void OnGeneratePassword(object sender, RoutedEventArgs e)
     {
         CopySecret(CredentialGenerator.NewPassword());
         SetStatus("Copied a new strong password. It clears from the clipboard in 30 seconds.");
     }
 
-    /// <summary>Copies text and wipes it from the clipboard 30 seconds later, unless something else was copied meanwhile.</summary>
-    private void CopySecret(string secret)
+    /// <summary>Copies text and wipes it from the clipboard <paramref name="seconds"/> later, unless something else was copied meanwhile.</summary>
+    private void CopySecret(string secret, int seconds = 30)
     {
         Clipboard.SetText(secret);
         _clipboardTimer?.Stop();
-        _clipboardTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _clipboardTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
         _clipboardTimer.Tick += (_, _) =>
         {
             _clipboardTimer?.Stop();

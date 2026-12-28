@@ -159,6 +159,11 @@
                                 <ListBox x:Name="AccountList" SelectionMode="Extended" Background="Transparent" BorderThickness="0"
                                          HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          ItemContainerStyle="{StaticResource AccountItem}" SelectionChanged="OnSelectionChanged">
+                                    <ListBox.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Copy cookie" Click="OnCopySelectedCookies" />
+                                        </ContextMenu>
+                                    </ListBox.ContextMenu>
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <Grid Margin="2,6">
@@ -276,6 +281,8 @@
                                                     <ui:Button Content="Copy password" Icon="{ui:SymbolIcon Copy24}" Click="OnCopyPassword" Tag="{Binding}" Margin="0,0,6,6" />
                                                     <ui:Button Content="Sign in again" Icon="{ui:SymbolIcon ArrowSync24}" Click="OnSignInAgain" Tag="{Binding}" Margin="0,0,6,6"
                                                                ToolTip="Refresh this account's login using the saved password" />
+                                                    <ui:Button Content="Copy cookie" Icon="{ui:SymbolIcon Copy24}" Click="OnCopyCookie" Tag="{Binding}" Margin="0,0,6,6"
+                                                               ToolTip="Copy this account's .ROBLOSECURITY cookie. Anyone with it can use the account, so never share it." />
                                                 </WrapPanel>
 
                                                 <TextBlock Style="{StaticResource FieldLabel}" Text="Last login check" />
@@ -304,6 +311,8 @@
                                                 <ui:Button Content="Auto-rejoin on" Click="OnBulkRejoinOn" Margin="0,0,6,6" />
                                                 <ui:Button Content="Off" Click="OnBulkRejoinOff" Margin="0,0,6,6" />
                                             </WrapPanel>
+                                            <ui:Button Content="Copy cookies" Icon="{ui:SymbolIcon Copy24}" Click="OnCopySelectedCookies" Margin="0,8,0,0"
+                                                       HorizontalAlignment="Stretch" ToolTip="One cookie per line, the same format Import cookies reads" />
                                             <ui:Button Content="Remove selected" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Margin="0,14,0,0"
                                                        HorizontalAlignment="Stretch" Click="OnRemove" />
                                         </StackPanel>
