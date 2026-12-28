@@ -127,6 +127,47 @@ public partial class MainWindow
         SetStatus($"Imported {added} of {cookies.Count} account(s). {cookies.Count - added} were expired or invalid.");
     }
 
+    /// <summary>
+    /// Exports the selected accounts (or all, if none are selected) to a text file, one per line as
+    /// username:password:cookie. This file holds everything needed to sign in to each account, so the
+    /// user confirms first and the file is written only where they choose.
+    /// </summary>
+    private void OnExportAccounts(object sender, RoutedEventArgs e)
+    {
+        var accounts = Selected();
+        if (accounts.Count == 0) accounts = _accounts.ToList();
+        var withCookie = accounts.Where(a => !string.IsNullOrWhiteSpace(a.Cookie)).ToList();
+        if (withCookie.Count == 0) { SetStatus("No accounts with a saved cookie to export."); return; }
+
+        if (MessageBox.Show(
+                $"Export {withCookie.Count} account(s) to a text file as username:password:cookie?\n\n" +
+                "This file contains each account's login cookie. Anyone who gets it can sign in as you and " +
+                "take your Robux and items. Keep it somewhere private and delete it when you're done.",
+                "Export accounts", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export accounts",
+            Filter = "Text files (*.txt)|*.txt",
+            FileName = $"roblox-accounts-{DateTime.Now:yyyy-MM-dd}.txt",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        var lines = withCookie.Select(a =>
+        {
+            var login = string.IsNullOrWhiteSpace(a.LoginName) ? a.Username : a.LoginName;
+            return $"{login}:{a.Password}:{a.Cookie}";
+        });
+        try
+        {
+            File.WriteAllLines(dlg.FileName, lines);
+            DebugLog.Write($"Exported {withCookie.Count} account(s) to a text file");
+            SetStatus($"Exported {withCookie.Count} account(s). Keep that file private \u2014 it can sign in to every account in it.");
+        }
+        catch (Exception ex) { SetStatus($"Couldn't write the file: {ex.Message}"); }
+    }
+
     private async Task<bool> AddAccountAsync(string cookie, bool quiet = false)
     {
         if (!quiet) SetStatus("Checking account...");

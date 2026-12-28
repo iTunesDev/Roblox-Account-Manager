@@ -135,6 +135,8 @@
                                             <ContextMenu>
                                                 <MenuItem Header="Paste a cookie" Click="OnAddCookie" />
                                                 <MenuItem Header="Import cookies from a text file" Click="OnImportCookies" />
+                                                <Separator />
+                                                <MenuItem Header="Export accounts to a text file" Click="OnExportAccounts" />
                                             </ContextMenu>
                                         </ui:Button.ContextMenu>
                                     </ui:Button>
