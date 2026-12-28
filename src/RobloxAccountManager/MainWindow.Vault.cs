@@ -28,15 +28,14 @@ public partial class MainWindow
     {
         if ((sender as FrameworkElement)?.Tag is not Account a) return;
         var login = string.IsNullOrWhiteSpace(a.LoginName) ? a.Username : a.LoginName;
-        Clipboard.SetText(login);
-        SetStatus($"Copied login for {a.Title}.");
+        SetStatus(ClipboardHelper.TrySetText(login) ? $"Copied login for {a.Title}." : ClipboardBusy);
     }
 
     private void OnCopyPassword(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not Account a) return;
         if (!a.HasPassword) { SetStatus($"No password saved for {a.Title}."); return; }
-        CopySecret(a.Password);
+        if (!CopySecret(a.Password)) return;
         SetStatus($"Copied {a.Title}'s password. It clears from the clipboard in 30 seconds.");
     }
 
@@ -52,21 +51,24 @@ public partial class MainWindow
     {
         var withCookie = accounts.Where(a => !string.IsNullOrWhiteSpace(a.Cookie)).ToList();
         if (withCookie.Count == 0) { SetStatus(accounts.Count == 0 ? "Select an account first." : "No cookie saved for that account."); return; }
-        CopySecret(string.Join(Environment.NewLine, withCookie.Select(a => a.Cookie)), seconds: 60);
+        if (!CopySecret(string.Join(Environment.NewLine, withCookie.Select(a => a.Cookie)), seconds: 60)) return;
         var who = withCookie.Count == 1 ? $"{withCookie[0].Title}'s cookie" : $"{withCookie.Count} cookies";
         SetStatus($"Copied {who}. It clears from the clipboard in 60 seconds. Anyone with it can use the account, so never share it.");
     }
 
     private void OnGeneratePassword(object sender, RoutedEventArgs e)
     {
-        CopySecret(CredentialGenerator.NewPassword());
+        if (!CopySecret(CredentialGenerator.NewPassword())) return;
         SetStatus("Copied a new strong password. It clears from the clipboard in 30 seconds.");
     }
 
     /// <summary>Copies text and wipes it from the clipboard <paramref name="seconds"/> later, unless something else was copied meanwhile.</summary>
-    private void CopySecret(string secret, int seconds = 30)
+    private const string ClipboardBusy = "Couldn't copy: another program is using the clipboard. Try again in a moment.";
+
+    /// <summary>Returns false if the clipboard stayed busy.</summary>
+    private bool CopySecret(string secret, int seconds = 30)
     {
-        Clipboard.SetText(secret);
+        if (!ClipboardHelper.TrySetText(secret)) { SetStatus(ClipboardBusy); return false; }
         _clipboardTimer?.Stop();
         _clipboardTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
         _clipboardTimer.Tick += (_, _) =>
@@ -75,6 +77,7 @@ public partial class MainWindow
             try { if (Clipboard.ContainsText() && Clipboard.GetText() == secret) Clipboard.Clear(); } catch { }
         };
         _clipboardTimer.Start();
+        return true;
     }
 
     /// <summary>Opens the login page with the vault's details filled in, then replaces the account's saved session.</summary>

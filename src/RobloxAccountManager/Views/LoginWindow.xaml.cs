@@ -147,7 +147,7 @@ public partial class LoginWindow : Wpf.Ui.Controls.FluentWindow
 
     private void OnCopyPass(object sender, RoutedEventArgs e)
     {
-        if (GenPass.Text.Length > 0) Clipboard.SetText(GenPass.Text);
+        if (GenPass.Text.Length > 0) ClipboardHelper.TrySetText(GenPass.Text);
     }
 
     private async void OnFill(object sender, RoutedEventArgs e)
