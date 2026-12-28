@@ -69,7 +69,14 @@ public class RobloxApi
     {
         using var res = await Http.SendAsync(Req(HttpMethod.Get, "https://users.roblox.com/v1/users/authenticated", cookie));
         if (res.StatusCode == HttpStatusCode.Unauthorized) return null;
-        res.EnsureSuccessStatusCode();
+        if (!res.IsSuccessStatusCode)
+        {
+            var reason = await ErrorTextAsync(res, "Roblox refused this login");
+            DebugLog.Write($"users/authenticated failed: {reason}");
+            throw new InvalidOperationException(res.StatusCode == HttpStatusCode.Forbidden
+                ? reason + " Sign in to this account on roblox.com to see if it's been restricted or needs verifying."
+                : reason);
+        }
         var doc = await res.Content.ReadFromJsonAsync<JsonElement>();
         return new RobloxUser(doc.GetProperty("id").GetInt64(), doc.GetProperty("name").GetString() ?? "", doc.GetProperty("displayName").GetString() ?? "");
     }

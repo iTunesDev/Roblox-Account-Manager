@@ -132,7 +132,7 @@ public partial class MainWindow
         if (!quiet) SetStatus("Checking account...");
         RobloxUser? user;
         try { user = await _api.GetAuthenticatedUserAsync(cookie); }
-        catch (Exception ex) { if (!quiet) SetStatus($"Couldn't reach Roblox: {ex.Message}"); return false; }
+        catch (Exception ex) { if (!quiet) SetStatus($"Couldn't add the account: {ex.Message}"); return false; }
 
         if (user == null) { if (!quiet) SetStatus("That login isn't valid."); return false; }
 
