@@ -83,6 +83,39 @@ public class RobloxLauncher
         catch { return false; }
     }
 
+    /// <summary>
+    /// Closes Roblox copies that are only sitting in the system tray with no game open. Roblox adds
+    /// itself to Windows startup ("--launch-to-tray"), and that hidden copy grabs the lock that stops a
+    /// second window, so multiple windows can't turn on. Returns how many were closed.
+    /// </summary>
+    public static int CloseTrayClients()
+    {
+        var n = 0;
+        try
+        {
+            using var search = new System.Management.ManagementObjectSearcher(
+                $"SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = '{ClientProcessName}.exe'");
+            foreach (System.Management.ManagementObject o in search.Get())
+            {
+                using (o)
+                {
+                    var cmd = o["CommandLine"] as string ?? "";
+                    if (!cmd.Contains("--launch-to-tray", StringComparison.OrdinalIgnoreCase)) continue;
+                    try
+                    {
+                        using var p = Process.GetProcessById(Convert.ToInt32(o["ProcessId"]));
+                        p.Kill();
+                        p.WaitForExit(3000);
+                        n++;
+                    }
+                    catch { /* already gone or access denied */ }
+                }
+            }
+        }
+        catch { /* WMI unavailable */ }
+        return n;
+    }
+
     public static int CloseAllClients()
     {
         var n = 0;

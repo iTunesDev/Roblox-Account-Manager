@@ -22,7 +22,7 @@ public partial class MainWindow
         }
         ApplyMultiInstance();
         if (_multi.IsEnabled) return true;
-        SetStatus("Multiple windows couldn't turn on because Roblox was opened before this app. Close all Roblox windows and try again.");
+        SetStatus("Multiple windows couldn't turn on because Roblox was already open. Close all Roblox windows (Monitor > Close all Roblox) and try again.");
         return false;
     }
 

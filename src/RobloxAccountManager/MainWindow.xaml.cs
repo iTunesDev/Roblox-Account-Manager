@@ -107,6 +107,8 @@ public partial class MainWindow : FluentWindow
         TitlesBox.IsChecked = s.WindowTitles;
         LightBox.IsChecked = s.LightTheme;
         AutoUpdateBox.IsChecked = s.CheckForUpdates;
+        DebugBox.IsChecked = s.DebugLog;
+        DebugLog.Enabled = s.DebugLog;
         VersionText.Text = $"Version {Updater.CurrentVersion}";
         if (s.LightTheme) ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.Mica, true);
 
@@ -237,6 +239,10 @@ public partial class MainWindow : FluentWindow
             if (_data.Settings.WindowTitles && !_unlinked.ContainsKey(pid)) WindowTools.SetTitle(pid, $"Roblox · {a.Title}");
             if (!_running.Contains(a)) _running.Add(a);
         }
+
+        // Multiple windows couldn't turn on earlier because Roblox was open: turn it on as soon as it's closed.
+        if (MultiBox.IsChecked == true && !_multi.IsEnabled && alive.Count == 0 && _multi.Enable())
+            SetStatus("Multiple windows is on now.");
 
         _ = AutoRejoinTickAsync();
 
@@ -434,7 +440,14 @@ public partial class MainWindow : FluentWindow
     {
         if (MultiBox.IsChecked == true)
         {
-            if (!_multi.Enable()) SetStatus("Roblox is already open. Close it so multiple windows can be turned on.");
+            if (_multi.Enable()) return;
+            // Usually it's Roblox's own tray copy that starts with Windows. It has no game open, so close it and try again.
+            if (RobloxLauncher.CloseTrayClients() > 0 && _multi.Enable())
+            {
+                SetStatus("Closed Roblox's hidden tray copy (it starts with Windows) so multiple windows could turn on.");
+                return;
+            }
+            SetStatus("Roblox is already open. Close every Roblox window (and Roblox in the system tray) so multiple windows can turn on.");
         }
         else
         {
